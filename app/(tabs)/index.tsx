@@ -4,7 +4,7 @@ import StudentItem from "@/components/student-item";
 import { Student } from "@/data/students";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SearchBar from "@/components/search-bar";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 // NEW: import the StudentDetail component to show student details when selected
 import StudentDetail from "@/components/student-detail";
 // NEW (Week 5): read the student list from the global context
@@ -26,9 +26,10 @@ export default function HomeScreen() {
     const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
     // NEW: Toggle selection: tap same student to select and deselect
-    const handleSelect = (student: Student) => {
+    // NEW (Week 6): useCallback. Empty deps are correct: only the stable setter is used
+    const handleSelect = useCallback((student: Student) => {
         setSelectedStudent((prev) => (prev?.id === student.id ? null : student));
-    };
+    }, []);
 
     // NEW (Week 5): derive the selected student from the global list.
     // If the selected student was removed, this becomes null and the
@@ -36,13 +37,17 @@ export default function HomeScreen() {
     const selected = students.find((s) => s.id === selectedStudent?.id) ?? null;
 
     // Derived value: filter students based on query
-    // This is NOT state — it is computed from state every render
-    const filtered = students.filter((s) => {
-        return (
-            s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) || // check if name matches query OR
-            s.department.toLowerCase().includes(debouncedQuery.toLowerCase()) // check if department matches query
-        );
-    });
+    // This is NOT state — it is computed from state.
+    // NEW (Week 6): useMemo. Only recomputes when students or debouncedQuery change.
+    // Tapping a student (setSelectedStudent) does NOT re-run this.
+    const filtered = useMemo(() => {
+        return students.filter((s) => {
+            return (
+                s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) || // check if name matches query OR
+                s.department.toLowerCase().includes(debouncedQuery.toLowerCase()) // check if department matches query
+            );
+        });
+    }, [students, debouncedQuery]);
 
     return (
         // View is the container that contains the list of students.
