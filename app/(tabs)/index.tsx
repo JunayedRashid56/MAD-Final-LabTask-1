@@ -9,10 +9,15 @@ import { useState } from "react";
 import StudentDetail from "@/components/student-detail";
 // NEW (Week 5): read the student list from the global context
 import { useStudents } from "@/context/students-context";
+// NEW (Week 6): custom debounce hook
+import { useDebounce } from "@/hooks/use-debounce";
 
 export default function HomeScreen() {
     // State 1: the current search query
     const [query, setQuery] = useState<string>("");
+
+    // NEW (Week 6): debounce the query. The filter only runs 300ms after typing stops
+    const debouncedQuery = useDebounce(query, 300);
 
     // NEW (Week 5): read students directly from the global context
     const { students } = useStudents();
@@ -34,8 +39,8 @@ export default function HomeScreen() {
     // This is NOT state — it is computed from state every render
     const filtered = students.filter((s) => {
         return (
-            s.name.toLowerCase().includes(query.toLowerCase()) || // check if name matches query OR
-            s.department.toLowerCase().includes(query.toLowerCase()) // check if department matches query
+            s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) || // check if name matches query OR
+            s.department.toLowerCase().includes(debouncedQuery.toLowerCase()) // check if department matches query
         );
     });
 
