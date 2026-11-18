@@ -1,10 +1,10 @@
 import { router } from "expo-router";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import StudentItem from "@/components/student-item";
 import { Student } from "@/data/students";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SearchBar from "@/components/search-bar";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 // NEW: import the StudentDetail component to show student details when selected
 import StudentDetail from "@/components/student-detail";
 // NEW (Week 5): read the student list from the global context
@@ -15,6 +15,17 @@ import { useDebounce } from "@/hooks/use-debounce";
 export default function HomeScreen() {
     // State 1: the current search query
     const [query, setQuery] = useState<string>("");
+
+    // NEW (Week 6): a ref to the search TextInput, so we can focus it from code
+    const searchRef = useRef<TextInput>(null);
+
+    // NEW (Week 6): focus the search bar 300ms after mount (lets the tab animation finish)
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            searchRef.current?.focus();
+        }, 300);
+        return () => clearTimeout(timer);
+    }, []); // [] — run once on mount only
 
     // NEW (Week 6): debounce the query. The filter only runs 300ms after typing stops
     const debouncedQuery = useDebounce(query, 300);
@@ -61,7 +72,7 @@ export default function HomeScreen() {
             </View>
 
             {/* update the value and onChangeText function in the Search Bar */}
-            <SearchBar value={query} onChangeText={setQuery} />
+            <SearchBar ref={searchRef} value={query} onChangeText={setQuery} />
 
             <FlatList
                 data={filtered}
