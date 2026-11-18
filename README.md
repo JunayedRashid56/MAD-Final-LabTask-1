@@ -1,10 +1,10 @@
 # StudentDirectory
 
-A searchable, scrollable list of student profile cards with a tappable detail view an "Add Student" form with live validation, and global state with `useReducer` and `useContext`, built with **React Native**, **Expo**, and **TypeScript**.
+A searchable, scrollable list of student profile cards with a tappable detail view an "Add Student" form with live validation, global state with `useReducer` and `useContext`, and a Statistics tab built with advanced hooks, built with **React Native**, **Expo**, and **TypeScript**.
 
-**This branch is the starting point for the Week 6 lab.** It contains the finished Week 5 code, without the graded Week 5 Lab Task.
+**This branch holds the finished code of the Week 6 lab** (guided sections only, without the graded Week 6 Lab Task). Students start the lab from the `week-06` branch.
 
-This is the Week 5 project for _Mobile Application Development with React Native & Expo_ at the Department of Computer Science, Faculty of Science and Technology, American International University-Bangladesh (AIUB). It extends the Week 4 StudentDirectory and follows the Week 5 lab manual, "useReducer & useContext — Global State for StudentDirectory".
+This is the Week 6 project for _Mobile Application Development with React Native & Expo_ at the Department of Computer Science, Faculty of Science and Technology, American International University-Bangladesh (AIUB). It extends the Week 5 StudentDirectory and follows the Week 6 lab manual, "Advanced Hooks — Extending StudentDirectory with a Statistics Screen".
 
 ## Features
 
@@ -21,7 +21,11 @@ This is the Week 5 project for _Mobile Application Development with React Native
 - **Global state:** the student list lives in a `StudentsContext` powered by `useReducer`. The Week 4 `onSubmitSuccess` callback is gone.
 - **Named actions:** `ADD_STUDENT`, `REMOVE_STUDENT`, and `RESET` are described by a typed action union in `context/students-reducer.ts`.
 - **Add Student route:** the form has its own screen, `app/(tabs)/add-student.tsx`, hidden from the tab bar with `href: null`.
-- **Remove Student:** the detail card has a confirmation `Alert` and dispatches `REMOVE_STUDENT`.
+- **Remove Student:** the detail card asks for confirmation (`Alert.alert` on iOS and Android, `window.confirm` on web) and dispatches `REMOVE_STUDENT`.
+- **Debounced search:** the custom hook `useDebounce(value, delay)` delays filtering until the user pauses typing.
+- **`useMemo` and `useCallback`:** the filtered list is memoized on `[students, debouncedQuery]`, and `handleSelect` has a stable reference.
+- **`useRef` auto-focus:** the search bar receives focus 300ms after the Home tab mounts. `SearchBar` uses `forwardRef`.
+- **Statistics tab:** total students, a department breakdown with percentage bars, and the top 5 skills. Both derived datasets use `useMemo`.
 
 ## Tech Stack
 
@@ -74,10 +78,12 @@ StudentDirectory/
 ├── app/
 │   ├── _layout.tsx            # root layout: wraps the Stack in StudentsProvider
 │   └── (tabs)/
-│       ├── index.tsx          # main screen: reads students from context
+│       ├── index.tsx          # main screen: debounced, memoized search; auto-focus
+│       ├── statistics.tsx     # Statistics tab
 │       └── add-student.tsx    # route that renders AddStudentForm
 ├── components/
-│   ├── search-bar.tsx         # controlled search input
+│   ├── search-bar.tsx         # controlled search input (forwardRef)
+│   ├── stat-bar.tsx           # department bar with percentage
 │   ├── student-item.tsx       # single row in the list
 │   ├── student-detail.tsx     # expanded detail card with Remove button
 │   ├── form-field.tsx         # reusable labeled input + error text
@@ -85,6 +91,8 @@ StudentDirectory/
 ├── context/
 │   ├── students-reducer.ts    # action types + reducer function
 │   └── students-context.tsx   # context, provider, useStudents hook
+├── hooks/
+│   └── use-debounce.ts        # custom debounce hook
 ├── data/
 │   └── students.ts            # Student interface + static STUDENTS array
 └── ...
@@ -118,6 +126,8 @@ Avatars come from [pravatar.cc](https://pravatar.cc/), a free placeholder image 
 - **`FormField`** pairs a labeled `TextInput` with an optional inline error message. It accepts an `onBlur` callback.
 - **`AddStudentForm`** owns the form state, validation, touched tracking, and the fake submit. It takes no props: when the submit finishes it dispatches `ADD_STUDENT` and calls `router.back()`.
 - **`StudentsProvider` and `useStudents`** (`context/students-context.tsx`) supply `{ students, dispatch }` to every screen. `useStudents()` throws if it is used outside the provider.
+- **`StatBar`** draws one labeled bar with a count and a percentage.
+- **`Statistics`** (`app/(tabs)/statistics.tsx`) reads `students` from the context and derives `deptStats` and `topSkills` with two separate `useMemo` calls.
 - **`HomeScreen`** (`app/(tabs)/index.tsx`) keeps only `query` and `selectedStudent` as local state. It reads `students` from `useStudents()` and computes `filtered` on every render.
 
 ### Key concepts covered
@@ -134,6 +144,9 @@ Avatars come from [pravatar.cc](https://pravatar.cc/), a free placeholder image 
 - `useReducer` with a discriminated union of actions
 - `createContext`, a Provider component, and a custom hook with a guard
 - Prop drilling versus global state, and why local-only state stays local
+- Custom hooks and generics (`useDebounce<T>`)
+- `useMemo` (caches a value) versus `useCallback` (caches a function)
+- `useRef` (no re-render) versus `useState` (re-renders), and `forwardRef`
 
 ## Common Issues
 
@@ -156,10 +169,10 @@ Optional extensions to try:
 Commit after each major section instead of all at once. Suggested commit points:
 
 ```bash
-git commit -m "Add students reducer with ADD_STUDENT, REMOVE_STUDENT, RESET actions"
-git commit -m "Add StudentsContext, StudentsProvider, and useStudents hook"
-git commit -m "Wrap root layout in StudentsProvider, refactor index.tsx and AddStudentForm"
-git commit -m "Add Remove Student action to StudentDetail via dispatch"
+git commit -m "Add useDebounce custom hook, apply to search bar"
+git commit -m "Wrap filtered list in useMemo, handleSelect in useCallback"
+git commit -m "Add useRef + forwardRef for search bar auto-focus"
+git commit -m "Add Statistics screen with useMemo dept breakdown and top skills"
 ```
 
 ## Branches
@@ -172,6 +185,7 @@ Each branch holds the finished code at the end of one lab session. Start a new l
 | `week-04` | Week 2 plus the AddStudent form (controlled inputs, live validation, fake async submit) |
 | `week-05` | Week 4 plus global state with `useReducer` + `useContext`, an `add-student` route, and Remove Student |
 | `week-06` | Starter for the Week 6 lab. Identical code to `week-05` |
+| `week-06-complete` | Finished Week 6 lab: `useDebounce`, `useMemo`, `useCallback`, `useRef` auto-focus, and the Statistics tab |
 
 Week 3 builds a separate app (NewsReader), so there is no `week-03` branch here.
 
@@ -183,4 +197,4 @@ Switch with `git checkout week-05`. The graded Lab Task of each week is not incl
 - **Instructor:** Md. Sazid Uddin
 - **Department:** Computer Science, Faculty of Science and Technology, AIUB
 - **Semester:** Fall 26-27
-- **Session:** Week 6 (starter, code from Week 5)
+- **Session:** Week 6
