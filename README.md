@@ -2,7 +2,7 @@
 
 A searchable, scrollable list of student profile cards with a tappable detail view an "Add Student" form with live validation, global state with `useReducer` and `useContext`, and a Statistics tab built with advanced hooks, built with **React Native**, **Expo**, and **TypeScript**.
 
-**This branch holds the finished code of the Week 6 lab** (guided sections only, without the graded Week 6 Lab Task). Students start the lab from the `week-06` branch.
+**This branch is the starting point for the Week 7 lab (AsyncStorage).** It contains the finished Week 6 code, without the graded Week 6 Lab Task. `@react-native-async-storage/async-storage` is not installed yet: you add it in Section 1 of the lab.
 
 This is the Week 6 project for _Mobile Application Development with React Native & Expo_ at the Department of Computer Science, Faculty of Science and Technology, American International University-Bangladesh (AIUB). It extends the Week 5 StudentDirectory and follows the Week 6 lab manual, "Advanced Hooks — Extending StudentDirectory with a Statistics Screen".
 
@@ -44,8 +44,8 @@ This is the Week 6 project for _Mobile Application Development with React Native
 ### Installation
 
 ```bash
-git clone https://github.com/<your-username>/StudentDirectory.git
-cd StudentDirectory
+git clone -b async-starter https://github.com/sazid-uddin/MAD-Fall-26-StudentDirectory.git
+cd MAD-Fall-26-StudentDirectory
 npm install
 ```
 
@@ -186,6 +186,7 @@ Each branch holds the finished code at the end of one lab session. Start a new l
 | `week-05` | Week 4 plus global state with `useReducer` + `useContext`, an `add-student` route, and Remove Student |
 | `week-06` | Starter for the Week 6 lab. Identical code to `week-05` |
 | `week-06-complete` | Finished Week 6 lab: `useDebounce`, `useMemo`, `useCallback`, `useRef` auto-focus, and the Statistics tab |
+| `async-starter` | Starter for the Week 7 lab (AsyncStorage). Identical code to `week-06-complete` |
 
 Week 3 builds a separate app (NewsReader), so there is no `week-03` branch here.
 
@@ -197,4 +198,4 @@ Switch with `git checkout week-05`. The graded Lab Task of each week is not incl
 - **Instructor:** Md. Sazid Uddin
 - **Department:** Computer Science, Faculty of Science and Technology, AIUB
 - **Semester:** Fall 26-27
-- **Session:** Week 6
+- **Session:** Week 7 (starter, code from Week 6)
