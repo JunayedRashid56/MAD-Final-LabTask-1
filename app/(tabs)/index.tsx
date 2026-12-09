@@ -2,11 +2,17 @@ import { Student } from "@/data/students";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  FlatList,
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from "react-native";
+import { router } from "expo-router";
+import SearchBar from "@/components/search-bar";
+import StudentDetail from "@/components/student-detail";
+import StudentItem from "@/components/student-item";
 // NEW: import the StudentDetail component to show student details when selected
 // NEW (Week 5): read the student list from the global context
 import { useStudents } from "@/context/students-context";
@@ -92,6 +98,47 @@ export default function HomeScreen() {
       </View>
     );
   }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.titleBar}>
+        <View>
+          <Text style={styles.title}>Student Directory</Text>
+          <Text style={styles.count}>
+            {filtered.length} of {students.length} students
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={styles.addButton}
+          onPress={() => router.push("/add-student")}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.addButtonText}>+ Add</Text>
+        </TouchableOpacity>
+      </View>
+
+      <SearchBar ref={searchRef} value={query} onChangeText={setQuery} />
+
+      {selected && <StudentDetail student={selected} />}
+
+      <FlatList
+        data={filtered}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <StudentItem
+            student={item}
+            onPress={handleSelect}
+            isSelected={selected?.id === item.id}
+          />
+        )}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>No students found</Text>
+          </View>
+        }
+      />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
