@@ -1,11 +1,13 @@
 // components/student-detail.tsx
 
+import { useEffect, useState } from "react";
 import {
   Alert,
   Platform,
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useStudents } from "../context/students-context";
@@ -20,6 +22,50 @@ interface StudentDetailProps {
 export default function StudentDetail({ student }: StudentDetailProps) {
   // Week 5: dispatch is available from the global context
   const { dispatch } = useStudents();
+  const [detail, setDetail] = useState<Student>(student);
+  const [isEditing, setIsEditing] = useState(false);
+  const [bioDraft, setBioDraft] = useState(student.bio);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Refetch the student from the server when the detail card opens
+  useEffect(() => {
+    let cancelled = false;
+    setDetail(student);
+    setBioDraft(student.bio);
+    setIsEditing(false);
+
+    api
+      .get<Student>(`/students/${student.id}`)
+      .then(({ data }) => {
+        if (cancelled) return;
+        setDetail(data);
+        setBioDraft(data.bio);
+        dispatch({ type: "UPDATE_STUDENT", payload: data });
+      })
+      .catch(() => {
+        // Keep displaying the prop data if the refetch fails
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [student.id]);
+
+  const handleSaveBio = async () => {
+    setIsSaving(true);
+    try {
+      const { data } = await api.patch<Student>(`/students/${student.id}`, {
+        bio: bioDraft.trim(),
+      });
+      setDetail(data);
+      dispatch({ type: "UPDATE_STUDENT", payload: data });
+      setIsEditing(false);
+    } catch {
+      showAlert("Error", "Could not update bio. Is the server running?");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const removeStudent = async () => {
     try {
@@ -53,20 +99,66 @@ export default function StudentDetail({ student }: StudentDetailProps) {
   return (
     <View style={styles.card}>
       {/* Header row: name + department */}
-      <Text style={styles.name}>{student.name}</Text>
-      <Text style={styles.department}>{student.department}</Text>
-      <Text style={styles.idBadge}>ID: {student.studentId}</Text>
+      <Text style={styles.name}>{detail.name}</Text>
+      <Text style={styles.department}>{detail.department}</Text>
+      <Text style={styles.idBadge}>ID: {detail.studentId}</Text>
 
       <View style={styles.divider} />
 
       {/* Bio */}
-      <Text style={styles.sectionLabel}>About</Text>
-      <Text style={styles.bio}>{student.bio}</Text>
+      <View style={styles.bioHeader}>
+        <Text style={styles.sectionLabel}>About</Text>
+        {!isEditing && (
+          <Pressable
+            onPress={() => {
+              setBioDraft(detail.bio);
+              setIsEditing(true);
+            }}
+          >
+            <Text style={styles.editBioLink}>Edit Bio</Text>
+          </Pressable>
+        )}
+      </View>
+
+      {isEditing ? (
+        <View style={styles.editContainer}>
+          <TextInput
+            style={styles.bioInput}
+            value={bioDraft}
+            onChangeText={setBioDraft}
+            multiline
+            placeholder="Enter bio..."
+          />
+          <View style={styles.editActions}>
+            <Pressable
+              style={styles.cancelButton}
+              onPress={() => {
+                setBioDraft(detail.bio);
+                setIsEditing(false);
+              }}
+              disabled={isSaving}
+            >
+              <Text style={styles.cancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              style={styles.saveButton}
+              onPress={handleSaveBio}
+              disabled={isSaving}
+            >
+              <Text style={styles.saveText}>
+                {isSaving ? "Saving..." : "Save"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <Text style={styles.bio}>{detail.bio}</Text>
+      )}
 
       {/* Skills */}
       <Text style={styles.sectionLabel}>Skills</Text>
       <View style={styles.skillsRow}>
-        {student.skills.map((skill, index) => (
+        {detail.skills.map((skill, index) => (
           <View key={index} style={styles.skillBadge}>
             <Text style={styles.skillText}>{skill}</Text>
           </View>
@@ -163,6 +255,60 @@ const styles = StyleSheet.create({
   removeText: {
     color: "#EF4444",
     fontSize: 13,
+    fontWeight: "600",
+  },
+  bioHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  editBioLink: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#0D9488",
+  },
+  editContainer: {
+    marginBottom: 14,
+  },
+  bioInput: {
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 13,
+    color: "#0F172A",
+    backgroundColor: "#F8FAFC",
+    minHeight: 72,
+    textAlignVertical: "top",
+  },
+  editActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 8,
+    marginTop: 8,
+  },
+  cancelButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+  },
+  cancelText: {
+    fontSize: 12,
+    color: "#64748B",
+    fontWeight: "600",
+  },
+  saveButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 6,
+    backgroundColor: "#0D9488",
+  },
+  saveText: {
+    fontSize: 12,
+    color: "#FFFFFF",
     fontWeight: "600",
   },
 });

@@ -1,5 +1,6 @@
 import { Student } from "@/data/students";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api } from "@/services/api";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -52,18 +53,35 @@ export default function HomeScreen() {
   // detail panel closes on its own.
   const selected = students.find((s) => s.id === selectedStudent?.id) ?? null;
 
-  // Derived value: filter students based on query
-  // This is NOT state — it is computed from state.
-  // NEW (Week 6): useMemo. Only recomputes when students or debouncedQuery change.
-  // Tapping a student (setSelectedStudent) does NOT re-run this.
-  const filtered = useMemo(() => {
-    return students.filter((s) => {
-      return (
-        s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) || // check if name matches query OR
-        s.department.toLowerCase().includes(debouncedQuery.toLowerCase()) // check if department matches query
-      );
-    });
-  }, [students, debouncedQuery]);
+  // Server-side search: send debouncedQuery as ?q= to GET /students.
+  // Trade-offs vs client-side filtering:
+  // - Server-side scales to large datasets (only matching records are transferred)
+  //   and keeps search logic centralized, at the cost of network latency per query.
+  // - Client-side is instant with zero network requests and works offline,
+  //   but requires downloading and holding the full dataset in memory.
+  const [filtered, setFiltered] = useState<Student[]>(students);
+
+  useEffect(() => {
+    let cancelled = false;
+    const trimmed = debouncedQuery.trim();
+    if (!trimmed) {
+      setFiltered(students);
+      return;
+    }
+
+    api
+      .get<Student[]>("/students", { params: { q: trimmed } })
+      .then(({ data }) => {
+        if (!cancelled) setFiltered(data);
+      })
+      .catch(() => {
+        // Keep current list if search request fails
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedQuery, students]);
 
   // NEW (Week 7): show a spinner while AsyncStorage is loading.
   // This guard sits after every hook, so the hook order never changes.

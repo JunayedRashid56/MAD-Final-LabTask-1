@@ -105,9 +105,37 @@ let students = [
 
 // ── Routes ──────────────────────────────────────────────
 
-// GET /students — return the full list
+// GET /students — return the full list, or filter by ?q= if provided
 app.get("/students", (req, res) => {
-  res.json(students);
+  const { q } = req.query;
+  const term = String(q ?? "").trim().toLowerCase();
+  const results = term
+    ? students.filter(
+        (s) =>
+          s.name.toLowerCase().includes(term) ||
+          s.department.toLowerCase().includes(term)
+      )
+    : students;
+  res.json(results);
+});
+
+// GET /students/:id — return a single student by id
+app.get("/students/:id", (req, res) => {
+  const student = students.find((s) => s.id === req.params.id);
+  if (!student) {
+    return res.status(404).json({ error: "Not found" });
+  }
+  res.json(student);
+});
+
+// PATCH /students/:id — merge partial fields into an existing student
+app.patch("/students/:id", (req, res) => {
+  const index = students.findIndex((s) => s.id === req.params.id);
+  if (index === -1) {
+    return res.status(404).json({ error: "Not found" });
+  }
+  students[index] = { ...students[index], ...req.body, id: students[index].id };
+  res.json(students[index]);
 });
 
 // POST /students — add a new student
